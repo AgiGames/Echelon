@@ -4,10 +4,17 @@ import { NextResponse, type NextRequest } from "next/server";
 export async function middleware(request: NextRequest) {
   const response = NextResponse.next({ request });
 
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "",
-    {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
+
+  if (!supabaseUrl || !supabaseAnonKey) {
+    return response;
+  }
+
+  let supabase;
+
+  try {
+    supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
       cookies: {
         get(name) {
           return request.cookies.get(name)?.value;
@@ -19,8 +26,10 @@ export async function middleware(request: NextRequest) {
           response.cookies.set({ name, value: "", ...options, maxAge: 0 });
         },
       },
-    }
-  );
+    });
+  } catch {
+    return response;
+  }
 
   const {
     data: { user },
